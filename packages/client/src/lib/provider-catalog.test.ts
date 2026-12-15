@@ -6,6 +6,10 @@ import {
   reconcileProviderSelection,
   urlPlaceholderFor,
   apiKeyPlaceholderFor,
+  usableProviders,
+  comingSoonProviders,
+  plannedProviders,
+  engineLabel,
   NO_PROVIDER,
   FALLBACK_CATALOG,
 } from './provider-catalog.js'
@@ -154,5 +158,44 @@ describe('provider placeholders', () => {
   it('returns a digest-shaped API key placeholder for MongoDB Atlas only', () => {
     expect(apiKeyPlaceholderFor(mongo)).toBe('publicKey:privateKey')
     expect(apiKeyPlaceholderFor(neon)).toMatch(/^neon_/)
+  })
+})
+
+/**
+ * MongoDB Atlas is registered and implemented but not released. The catalog
+ * reports it with both auth methods it supports *and* `available: false`, so the
+ * availability flag has to be the gate — checking `authMethods` alone would put
+ * it in the selector and open a workflow that cannot complete.
+ */
+const mongoComingSoon: ProviderCatalogEntry = {
+  ...mongo,
+  available: false,
+  comingSoon: true,
+}
+
+describe('coming-soon providers', () => {
+  it('never offers a coming-soon provider to either connection form', () => {
+    const catalog = [neon, mongoComingSoon]
+    expect(supportsAuthMethod(catalog, 'mongodb-atlas', 'connection')).toBe(false)
+    expect(supportsAuthMethod(catalog, 'mongodb-atlas', 'api')).toBe(false)
+    expect(usableProviders(catalog, 'connection').map((p) => p.id)).toEqual(['neon'])
+    expect(usableProviders(catalog, 'api').map((p) => p.id)).toEqual(['neon'])
+  })
+
+  it('lists it separately from blocked roadmap entries so it can carry a badge', () => {
+    const catalog = [neon, mongoComingSoon, mysql]
+    expect(comingSoonProviders(catalog).map((p) => p.id)).toEqual(['mongodb-atlas'])
+    expect(plannedProviders(catalog).map((p) => p.id)).toEqual(['mysql'])
+  })
+
+  it('clears a selection that became coming-soon', () => {
+    expect(reconcileProviderSelection('mongodb-atlas', [neon, mongoComingSoon])).toBe(NO_PROVIDER)
+  })
+
+  it('labels the engine family without naming a provider', () => {
+    expect(engineLabel('mongodb')).toBe('Document')
+    expect(engineLabel('postgres')).toBe('PostgreSQL')
+    expect(engineLabel('mysql')).toBe('MySQL')
+    expect(engineLabel('mariadb')).toBe('MariaDB')
   })
 })

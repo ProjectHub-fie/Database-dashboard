@@ -112,6 +112,20 @@ export function Badge({
   )
 }
 
+/**
+ * Badge for a provider that is visible in the catalog but cannot be selected
+ * yet. Driven entirely by the `comingSoon` flag from `GET /api/providers`, so
+ * enabling the feature removes the badge without touching this component.
+ */
+export function ComingSoonBadge() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200/80 bg-gradient-to-b from-white to-slate-50 px-2 py-[3px] text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600 shadow-[0_1px_2px_rgba(9,9,11,0.05)] ring-1 ring-inset ring-white/60 dark:border-slate-700/80 dark:from-slate-800 dark:to-slate-900 dark:text-slate-300 dark:ring-white/5">
+      <span className="h-1 w-1 rounded-full bg-amber-500" aria-hidden />
+      Coming soon
+    </span>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Modal + confirm
 // ---------------------------------------------------------------------------

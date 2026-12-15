@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { useTheme } from '../contexts/ThemeContext'
-import { Button, Input, Label, Badge, Spinner } from '../components/ui'
+import { Button, Input, Label, Badge, Spinner, ComingSoonBadge } from '../components/ui'
 import { api, ApiError } from '../lib/api'
 import { ConnectionStatus, ProviderCatalogEntry } from '../lib/types'
 import {
@@ -13,6 +13,10 @@ import {
   reconcileProviderSelection,
   urlPlaceholderFor,
   apiKeyPlaceholderFor,
+  usableProviders,
+  comingSoonProviders,
+  plannedProviders,
+  engineLabel,
 } from '../lib/provider-catalog'
 import { Footer } from '../components/Footer'
 import { ApiUnreachableBanner } from '../components/ApiUnreachableBanner'
@@ -504,8 +508,9 @@ function ProviderField({
     )
   }
 
-  const usable = providers.filter((p) => p.available && p.authMethods.includes(authMethod))
-  const planned = providers.filter((p) => !p.available)
+  const usable = usableProviders(providers, authMethod)
+  const comingSoon = comingSoonProviders(providers)
+  const planned = plannedProviders(providers)
   const unset = !value
 
   return (
@@ -550,6 +555,31 @@ function ProviderField({
             Retry
           </button>
         </p>
+      )}
+      {comingSoon.length > 0 && (
+        <div className="mt-2 space-y-1.5">
+          {comingSoon.map((p) => (
+            <div
+              key={p.id}
+              aria-disabled="true"
+              title={`${p.name} is not available to connect yet`}
+              className="flex cursor-not-allowed items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 dark:border-slate-700/70 dark:bg-slate-900/50"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Database className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden />
+                <span className="truncate text-[12px] font-medium text-slate-700 dark:text-slate-200">{p.name}</span>
+                <span className="hidden text-[10px] uppercase tracking-[0.14em] text-slate-400 sm:inline dark:text-slate-500">
+                  {engineLabel(p.kind)}
+                </span>
+              </span>
+              <ComingSoonBadge />
+            </div>
+          ))}
+          <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+            {comingSoon.map((p) => p.name).join(', ')}{' '}
+            {comingSoon.length === 1 ? 'is' : 'are'} not selectable yet — support is still being finished.
+          </p>
+        </div>
       )}
       {planned.length > 0 && (
         <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">

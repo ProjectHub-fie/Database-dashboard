@@ -280,3 +280,52 @@ implemented provider. Build commands:
   truncated to its static prefix and never checked. That is most of the routes
   the client actually calls. The pattern now consumes `${...}` as a unit and the
   test discovers ~48 paths instead of ~20.
+
+- **The SPA shell is the deployment pointer — never let a cache keep it.**
+  `index.html` names the asset hashes of the build that produced it, so a cached
+  shell is a cached deployment: the browser asks for chunks the new deploy no
+  longer ships and renders the previous app until the user reloads by hand.
+  Vercel's default (`public, max-age=0, must-revalidate`) still lets its CDN hold
+  the file (it answered `x-vercel-cache: HIT` for `/projects`), and `no-cache`
+  does not stop a back/forward-cached document. The shell is now served with
+  `no-store, no-cache, must-revalidate` from both hosts — `vercel.json` and
+  `packages/server/src/lib/static-cache.ts` — while `/assets/*` keeps
+  `public, max-age=31536000, immutable`. `deploy-config.test.ts` reads the real
+  route table out of `App.tsx` and fails if a client route has no `no-store`
+  header rule.
+
+- **On Vercel, `CDN-Cache-Control` wins over `Cache-Control`.** The edge consumes
+  `Cache-Control` and can still re-serve a stale copy, so the HTML rules set
+  `CDN-Cache-Control: no-store` as well. A rule that only sets `Cache-Control`
+  looks correct in `curl` and still caches at the edge.
+
+- **With `handle: filesystem`, the top-level `headers` property does not reach
+  static files.** Verified on the production deployment: `/assets/index-*.js`
+  answered Vercel's default `public, max-age=0, must-revalidate` while
+  `vercel.json` asked for `immutable`, and the HTML lacked every configured
+  security header. Header-only `routes` entries with `"continue": true` placed
+  *before* `handle: filesystem` are the documented equivalent and do apply
+  (`/assets/(.*)` → immutable is literally the docs' example). Keep both: the
+  routes entries carry the policy for files, the `headers` property still covers
+  function responses (`permissions-policy` on `/api/*` comes from it), and
+  `deploy-config.test.ts` asserts the two copies agree.
+
+- **`available: false` has to gate selection, not just describe it.**
+  `supportsAuthMethod` used to look only at `authMethods`, so a provider could
+  declare `connection`/`api` *and* `available: false` and still appear in the
+  selector. It now requires `available === true`. MongoDB Atlas is registered
+  and implemented but unreleased: `ProviderInfo.comingSoon = true` makes
+  `GET /api/providers` report `available: false, comingSoon: true`, which renders
+  the "Coming soon" badge and keeps both connection forms closed. Deleting that
+  one flag is the release step — no UI edit. `provider-catalog.test.ts` pins the
+  gating and `mongodb-connection.test.ts` pins the wire shape; the adapter and
+  its routes stay live and tested.
+
+- **A build identity is only useful if every artifact carries it.**
+  `buildVersionInfo()` feeds three outputs of one build: `<meta name="app-version">`
+  in the shell, `__APP_VERSION__` in the bundle, and `version.json`. Comparing
+  them is what detects the stale-shell state (cached HTML + a bundle it never
+  named). `version.json` must stay `no-store` or the check always answers
+  "current". Chunk recovery is one reload per build with a 60s cooldown
+  (`recoverFromStaleChunk`) — a deployment whose chunks 404 must not trap a tab
+  in a reload loop.

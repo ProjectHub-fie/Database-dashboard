@@ -14,12 +14,16 @@ describe('MongoDB Atlas connection modes', () => {
     app = (await makeTestApp()).app
   })
 
-  it('advertises MongoDB Atlas in the provider catalog with both auth methods', async () => {
+  it('advertises MongoDB Atlas as coming soon instead of selectable', async () => {
     const res = await supertest(app).get('/api/providers')
     expect(res.status).toBe(200)
     const entry = res.body.providers.find((p: any) => p.id === 'mongodb-atlas')
     expect(entry).toBeDefined()
-    expect(entry.available).toBe(true)
+    // Registered and implemented, but not released: the UI shows a badge and
+    // refuses to open the connection workflow, so the catalog must not present
+    // it as a working option.
+    expect(entry.available).toBe(false)
+    expect(entry.comingSoon).toBe(true)
     expect(entry.authMethods).toEqual(expect.arrayContaining(['connection', 'api']))
     expect(entry.controlPlane).toBe(true)
   })

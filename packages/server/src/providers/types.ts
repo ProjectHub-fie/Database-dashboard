@@ -71,6 +71,13 @@ export interface ProviderInfo {
   controlPlane: boolean
   apiBaseUrl?: string
   apiDocs: string
+  /**
+   * The provider is implemented but not released. It stays registered so its
+   * code and tests keep running, while the catalog reports it as unavailable
+   * (`available: false`) and the UI shows a "Coming soon" badge instead of
+   * offering a connection form that cannot complete.
+   */
+  comingSoon?: boolean
 }
 
 /**

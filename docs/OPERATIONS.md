@@ -64,6 +64,41 @@ An API is healthy only when both paths answer `200 application/json` with
 same two probes against every origin in `API_ORIGIN` after checking the
 deployment proxy.
 
+### 5. Cache policy
+
+The SPA shell names the asset hashes of the build that produced it, so a cached
+shell renders the previous deployment. Both hosts that serve it apply the same
+split — `vercel.json` for the Vercel deployment and
+`packages/server/src/lib/static-cache.ts` for this server. On Vercel the policy
+is attached to the routing entries, because the top-level `headers` property is
+not applied to files served through `handle: filesystem`:
+
+| Path | `Cache-Control` |
+| --- | --- |
+| `/`, `/index.html`, every client route | `no-store, no-cache, must-revalidate` (+ `CDN-Cache-Control: no-store`) |
+| `/assets/*` (content-hashed) | `public, max-age=31536000, immutable` |
+| `/version.json` | `no-store` |
+| `/api/*` | `no-store` |
+
+`/version.json` carries the deployment's build identity. A tab whose bundle was
+built from a different version shows a reload prompt instead of a stale UI, and
+a chunk that no longer exists triggers one controlled reload.
+
+Verify after a deploy (the header change only takes effect once the new
+deployment is live):
+
+```bash
+BASE=https://db.example.com
+curl -sI "$BASE/" | grep -iE 'cache-control|cdn-cache-control'
+curl -sI "$BASE/overview" | grep -iE 'cache-control|cdn-cache-control'
+ASSET=$(curl -s "$BASE/" | grep -o '/assets/index-[^"]*\.js' | head -1)
+curl -sI "$BASE$ASSET" | grep -i cache-control
+curl -s "$BASE/version.json"
+```
+
+`/` and `/overview` must answer `no-store, no-cache, must-revalidate`; the asset
+must answer `public, max-age=31536000, immutable`.
+
 ## Credential rotation
 
 ### PostgreSQL role password (database URL mode)

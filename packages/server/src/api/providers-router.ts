@@ -19,11 +19,16 @@ export function providersRouter(): Router {
 
     const enabled = ctx.registry.list().map((p) => {
       const caps = p.capabilities()
+      const comingSoon = p.info.comingSoon === true
       return {
         id: p.info.id,
         name: p.info.name,
         kind: p.info.kind,
-        available: true,
+        // A registered-but-unreleased provider is not selectable. `available`
+        // stays the single gate every connection form reads, so the flag cannot
+        // be forgotten in one place and honoured in another.
+        available: !comingSoon,
+        comingSoon,
         authMethods: [...caps.auth],
         controlPlane: p.info.controlPlane,
         apiDocs: p.info.apiDocs,

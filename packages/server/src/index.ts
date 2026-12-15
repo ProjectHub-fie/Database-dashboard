@@ -19,6 +19,7 @@ import { AnonymousSessionStore } from './security/anon-session.js'
 import { forwardAsyncErrors } from './api/async-errors.js'
 import { requestLogMiddleware, recentRequests } from './lib/request-log.js'
 import { dashboardStorePath } from './lib/store-path.js'
+import { setHtmlCacheHeaders, setStaticCacheHeaders } from './lib/static-cache.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const config = loadConfig()
@@ -142,8 +143,13 @@ export async function createApp(): Promise<{
   // Serve built frontend in production.
   const dist = path.resolve(__dirname, '../../client/dist')
   if (config.serveClient) {
-    app.use(express.static(dist))
-    app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')))
+    app.use(express.static(dist, { setHeaders: (res, filePath) => setStaticCacheHeaders(res, filePath) }))
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      // Every SPA route is served by this one file; a cached copy is a cached
+      // deployment.
+      setHtmlCacheHeaders(res)
+      res.sendFile(path.join(dist, 'index.html'))
+    })
   }
 
   app.use(errorHandler)

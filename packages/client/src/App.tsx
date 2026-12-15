@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell'
 import { ErrorBoundary } from './components/ui'
 import { PageLoader } from './components/loaders/PageLoader'
 import { ReconnectOverlay } from './components/ReconnectOverlay'
+import { UpdateNotice } from './components/UpdateNotice'
 import { LoginPage } from './pages/LoginPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { DataBrowserPage } from './pages/DataBrowserPage'
@@ -105,6 +106,9 @@ export default function App() {
     <>
       {/* Above the router: an outage must not unmount the page underneath. */}
       <ReconnectOverlay />
+      {/* Also above the router: a stale tab stays usable until the operator
+          chooses to reload, so nothing is lost mid-statement. */}
+      <UpdateNotice />
       <Routes>
       {/* Both URLs render the same three-mode entry screen; /connect is kept so
           existing links and bookmarks keep working. */}
