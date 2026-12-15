@@ -72,7 +72,46 @@ export function supportsAuthMethod(
   method: 'connection' | 'api',
 ): boolean {
   const entry = catalog?.find((p) => p.id === providerId)
-  return entry?.authMethods.includes(method) ?? false
+  // `available` is part of the gate, not just documentation: a provider can
+  // declare the auth methods it implements and still be unshippable (coming
+  // soon, or blocked), and selecting it would open a workflow that cannot work.
+  return entry?.available === true && entry.authMethods.includes(method)
+}
+
+/** Providers a form can offer for the given auth method. */
+export function usableProviders(
+  catalog: ProviderCatalogEntry[] | null,
+  method: 'connection' | 'api',
+): ProviderCatalogEntry[] {
+  return (catalog ?? []).filter((p) => p.available && p.authMethods.includes(method))
+}
+
+/**
+ * Providers that are shown but not selectable because the implementation is
+ * still being finished. They carry the "Coming soon" badge; the flag comes from
+ * the server so shipping the provider removes the badge with no UI change.
+ */
+export function comingSoonProviders(catalog: ProviderCatalogEntry[] | null): ProviderCatalogEntry[] {
+  return (catalog ?? []).filter((p) => p.comingSoon === true)
+}
+
+/** Roadmap entries with no implementation behind them yet. */
+export function plannedProviders(catalog: ProviderCatalogEntry[] | null): ProviderCatalogEntry[] {
+  return (catalog ?? []).filter((p) => !p.available && p.comingSoon !== true)
+}
+
+/** Engine family label, used where the provider name alone is not descriptive. */
+export function engineLabel(kind: ProviderCatalogEntry['kind']): string {
+  switch (kind) {
+    case 'mongodb':
+      return 'Document'
+    case 'mysql':
+      return 'MySQL'
+    case 'mariadb':
+      return 'MariaDB'
+    default:
+      return 'PostgreSQL'
+  }
 }
 
 /**

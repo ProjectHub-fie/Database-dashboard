@@ -38,6 +38,12 @@ export interface ProviderCatalogEntry {
   apiDocs?: string
   capabilities: string[]
   blockedBy?: string
+  /**
+   * Visible in the catalog but not selectable yet: the provider is still being
+   * finished. Rendered with a "Coming soon" badge and kept out of every
+   * connection form, so the incomplete workflow cannot be entered.
+   */
+  comingSoon?: boolean
 }
 
 export interface ConnectionStatus {

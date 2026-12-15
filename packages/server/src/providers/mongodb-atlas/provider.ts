@@ -66,7 +66,11 @@ export class MongoDbProvider implements Provider<MongoConn> {
     kind: 'mongodb' as const,
     controlPlane: true,
     apiBaseUrl: 'https://cloud.mongodb.com/api/atlas/v2',
-    apiDocs: 'https://www.mongodb.com/docs/atlas/'
+    apiDocs: 'https://www.mongodb.com/docs/atlas/',
+    // Kept registered so the adapter and its tests stay live, but not offered
+    // for connections until the feature is ready to ship. Removing this flag is
+    // the whole release step: the catalog flips to available and the badge goes.
+    comingSoon: true,
   }
 
   readonly database: MongodbAdapter
